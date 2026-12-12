@@ -327,20 +327,8 @@
         sendToForm(game, mod, "", text, "")
           .then(() => toast("Bug reportado! Obrigado 🐞"))
           .catch(() => toast("Não deu para enviar agora. Tente de novo 😢"));
-      } else if (SITE.githubRepo) {
-        const body =
-          `**Mod:** ${mod.name} (v${mod.version})\n` +
-          `**Jogo:** ${game.name}${data.gameVersion ? " " + data.gameVersion : ""}\n` +
-          `**Gravidade:** ${data.severity}\n` +
-          (data.contact ? `**Contato:** ${data.contact}\n` : "") +
-          `\n### Descrição\n${data.details}\n`;
-        const url =
-          `https://github.com/${SITE.githubRepo}/issues/new?` +
-          new URLSearchParams({ title: `[${game.name}] [${mod.name}] ${data.title}`, body, labels: "bug" });
-        window.open(url, "_blank", "noopener");
-        toast("Report pronto! Confirme o envio na aba do GitHub 🐞");
       } else {
-        toast("Bug reportado! Obrigado 🐞");
+        toast("Bug salvo só neste navegador (formulário não configurado) 🐞");
       }
     });
   }

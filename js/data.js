@@ -22,10 +22,6 @@
 const SITE = {
   author: "Bruno Campos",
   title: "Bruno's Mods",
-  // Repositório onde os bugs reportados viram "Issues" no GitHub.
-  // Deixe vazio ("") para que os reports fiquem salvos só no navegador.
-  githubRepo: "brunocampos774/site-for-mods",
-
   // Notas e comentários vão para um Google Forms (respostas numa planilha sua).
   // Veja o README ("Notas e comentários") para pegar estes valores.
   // Enquanto "formId" estiver vazio, o botão de enviar fica desativado.
