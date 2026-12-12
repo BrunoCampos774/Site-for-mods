@@ -25,6 +25,16 @@ const SITE = {
   // Repositório onde os bugs reportados viram "Issues" no GitHub.
   // Deixe vazio ("") para que os reports fiquem salvos só no navegador.
   githubRepo: "brunocampos774/site-for-mods",
+
+  // Comentários com Giscus (salvos nas Discussions do GitHub).
+  // Pegue os valores em https://giscus.app (seção "Configuração").
+  // Enquanto categoryId estiver vazio, a área de comentários mostra um aviso.
+  giscus: {
+    repo: "brunocampos774/site-for-mods",
+    repoId: "R_kgDOWRJweQ",
+    category: "Comentários dos mods",
+    categoryId: "", // <- cole aqui o data-category-id gerado pelo giscus.app
+  },
 };
 
 const GAMES = [

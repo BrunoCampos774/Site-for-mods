@@ -237,6 +237,11 @@
           <ul class="changelog">${mod.changelog.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
         </div>` : ""}
 
+        <div class="panel">
+          <h4>💬 Comentários</h4>
+          <div class="giscus" id="comments"></div>
+        </div>
+
         <div class="panel" id="bugPanel">
           <h4>🐞 Reportar bug</h4>
           <form class="bug-form" id="bugForm">
@@ -292,6 +297,8 @@
       game._redraw && game._redraw();
     });
 
+    loadComments(game, mod);
+
     // Bugs
     document.getElementById("toBug").addEventListener("click", () =>
       document.getElementById("bugPanel").scrollIntoView({ behavior: "smooth", block: "start" })
@@ -323,6 +330,36 @@
         toast("Bug reportado! Obrigado 🐞");
       }
     });
+  }
+
+  // ---------- Comentários (Giscus) ----------
+  function loadComments(game, mod) {
+    const box = document.getElementById("comments");
+    const cfg = SITE.giscus || {};
+    if (!cfg.repo || !cfg.repoId || !cfg.categoryId) {
+      box.innerHTML = `<p class="rate-hint">Os comentários ainda não foram configurados.</p>`;
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = "https://giscus.app/client.js";
+    s.async = true;
+    s.crossOrigin = "anonymous";
+    Object.entries({
+      repo: cfg.repo,
+      "repo-id": cfg.repoId,
+      category: cfg.category,
+      "category-id": cfg.categoryId,
+      mapping: "specific",
+      term: `${game.id}/${mod.id}`, // não mude: é o que liga o mod à sua conversa
+      strict: "1",
+      "reactions-enabled": "1",
+      "emit-metadata": "0",
+      "input-position": "top",
+      theme: "light",
+      lang: "pt",
+      loading: "lazy",
+    }).forEach(([k, v]) => s.setAttribute("data-" + k, v));
+    box.appendChild(s);
   }
 
   function rateSummaryHTML(r) {
