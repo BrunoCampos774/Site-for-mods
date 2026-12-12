@@ -38,7 +38,7 @@ const SITE = {
   // Link CSV da planilha de respostas publicada (Arquivo → Compartilhar → Publicar na Web → CSV).
   // Com ele o site mostra a média de estrelas e os comentários de todo mundo. Deixe "" para desligar.
   // Colunas esperadas, nesta ordem: Data/hora, Jogo, Mod, Nota, Comentário.
-  ratingsCsv: "",
+  ratingsCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQzeSZzxCdEPnYNKjuBJdZdrura1r4zStwC_vV1LwmVQHUoQnZZpbcAQTl0Ey2K2cOS95KlhFBBIC9l/pub?gid=182587525&single=true&output=csv",
 };
 
 const GAMES = [
