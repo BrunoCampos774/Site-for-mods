@@ -53,6 +53,7 @@
   function route() {
     closeModal(true);
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    if (parts[0] === "novidades") return renderNews();
     if (parts[0] === "game" && parts[1]) {
       const game = GAMES.find((g) => g.id === parts[1]);
       if (game) {
@@ -198,6 +199,99 @@
       </article>`;
   }
 
+  // ---------- Novidades ----------
+  const NEW_DAYS = 30; // mods atualizados há menos de 30 dias ganham o selo "Novo"
+
+  function renderNews() {
+    document.title = `Novidades · ${SITE.title}`;
+    const today = new Date();
+    const items = GAMES.flatMap((g) => g.mods.map((m) => ({ g, m })))
+      .filter(({ m }) => m.updated)
+      .sort((a, b) => b.m.updated.localeCompare(a.m.updated));
+
+    const itemHTML = ({ g, m }, i) => {
+      const days = (today - new Date(m.updated + "T00:00:00")) / 86400000;
+      const log = m.changelog || [];
+      return `
+        <article class="news-item" tabindex="0" role="link" data-href="#/game/${esc(g.id)}/${esc(m.id)}" style="--i:${i}">
+          <div class="news-thumb">${modThumbHTML(m)}</div>
+          <div class="news-body">
+            <div class="news-meta">
+              <span class="news-date">📅 ${formatDate(m.updated)}</span>
+              ${days >= 0 && days <= NEW_DAYS ? '<span class="news-new">Novo</span>' : ""}
+              <span>🎮 ${esc(g.name)}</span>
+            </div>
+            <h3>${esc(m.name)} <span class="news-version">v${esc(m.version)}</span></h3>
+            ${log.length ? `<p class="news-latest">${esc(log[0])}</p>` : `<p class="news-latest">${esc(m.summary || "")}</p>`}
+            ${log.length > 1 ? `<details class="news-more">
+              <summary>Mudanças anteriores (${log.length - 1})</summary>
+              <ul class="changelog">${log.slice(1).map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
+            </details>` : ""}
+          </div>
+          <span class="open-pill news-open">Abrir →</span>
+        </article>`;
+    };
+
+    app.innerHTML = `
+      <section class="view">
+        <div class="hero">
+          <h1>Novidades <span class="wave">📰</span></h1>
+          <p>Os mods atualizados mais recentemente, com o que mudou em cada versão.</p>
+        </div>
+        <div class="news-list">
+          ${items.length ? items.map(itemHTML).join("") : '<p class="empty">Nenhuma novidade ainda.</p>'}
+        </div>
+      </section>`;
+    const list = app.querySelector(".news-list");
+    const go = (e) => {
+      const item = e.target.closest(".news-item");
+      if (item && !e.target.closest("details")) location.hash = item.dataset.href;
+    };
+    list.addEventListener("click", go);
+    list.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList.contains("news-item")) go(e); });
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---------- Proteção contra spam ----------
+  // Tudo roda no navegador: não para um ataque determinado, mas barra robôs simples e envios repetidos.
+  const SPAM = {
+    minSeconds: 3,        // tempo mínimo entre abrir o mod e enviar (robôs enviam na hora)
+    cooldownSeconds: 30,  // espera entre dois envios
+    maxPerHour: 8,        // envios por hora (somando todos os mods)
+    maxPerModDay: { review: 3, bug: 5 }, // por mod, a cada 24h
+    maxLinks: 2,          // links permitidos num texto
+  };
+  const honeypotHTML = `<label class="hp" aria-hidden="true">Não preencha<input name="website" tabindex="-1" autocomplete="off" /></label>`;
+  let modalOpenedAt = 0;
+
+  // Retorna { bot: true } (fingir sucesso), { msg: "..." } (avisar o visitante) ou {} (pode enviar).
+  function spamCheck(form, kind, modKey, text) {
+    if ((form.elements.website && form.elements.website.value) || Date.now() - modalOpenedAt < SPAM.minSeconds * 1000) return { bot: true };
+
+    const links = (text.match(/https?:\/\/|www\./gi) || []).length;
+    if (links > SPAM.maxLinks) return { msg: "Muitos links no texto. Tire alguns e tente de novo 🔗" };
+
+    const now = Date.now();
+    const log = store.get("sendLog", []).filter((e) => now - e.t < 86400000);
+    const last = log[log.length - 1];
+    if (last && now - last.t < SPAM.cooldownSeconds * 1000) {
+      const wait = Math.ceil((SPAM.cooldownSeconds * 1000 - (now - last.t)) / 1000);
+      return { msg: `Calma! Espere ${wait}s para enviar de novo ⏳` };
+    }
+    if (log.filter((e) => now - e.t < 3600000).length >= SPAM.maxPerHour) return { msg: "Você enviou muita coisa na última hora. Tente mais tarde ⏳" };
+    if (log.filter((e) => e.kind === kind && e.mod === modKey).length >= SPAM.maxPerModDay[kind])
+      return { msg: kind === "bug" ? "Você já enviou vários reports deste mod hoje. Obrigado! 🐞" : "Você já avaliou este mod várias vezes hoje 💙" };
+    const sig = kind + ":" + modKey + ":" + text.trim().toLowerCase();
+    if (log.some((e) => e.sig === sig)) return { msg: "Você já enviou exatamente isso 🙂" };
+    return { log, sig };
+  }
+
+  function spamRecord(check, kind, modKey) {
+    const log = check.log || [];
+    log.push({ t: Date.now(), kind, mod: modKey, sig: check.sig });
+    store.set("sendLog", log.slice(-50));
+  }
+
   // ---------- Modal do mod ----------
   function openMod(game, mod, push = true) {
     if (push) location.hash = `#/game/${game.id}/${mod.id}`;
@@ -235,6 +329,7 @@
             <label>Seu nome (opcional)
               <input name="name" maxlength="60" placeholder="Como quer aparecer" />
             </label>
+            ${honeypotHTML}
             <button class="btn btn-primary" type="submit">Enviar avaliação</button>
           </form>
           <p class="rate-hint" id="feedbackHint"></p>
@@ -271,6 +366,7 @@
             <label>Seu nome / contato (opcional)
               <input name="contact" maxlength="80" placeholder="Discord, e-mail..." />
             </label>
+            ${honeypotHTML}
             <button class="btn btn-primary" type="submit">Enviar report</button>
           </form>
           <ul class="bug-list" id="bugList"></ul>
@@ -278,6 +374,7 @@
       </div>`;
 
     modal.hidden = false;
+    modalOpenedAt = Date.now();
     modal.classList.remove("closing");
     document.body.style.overflow = "hidden";
     modal.querySelector(".modal").scrollTop = 0;
@@ -311,6 +408,12 @@
     document.getElementById("bugForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(e.target).entries());
+      delete data.website;
+      const modKey = `${game.id}:${mod.id}`;
+      const check = spamCheck(e.target, "bug", modKey, `${data.title}\n${data.details}`);
+      if (check.bot) { e.target.reset(); return toast("Bug reportado! Obrigado 🐞"); }
+      if (check.msg) return toast(check.msg);
+      spamRecord(check, "bug", modKey);
       const report = { ...data, mod: mod.name, modVersion: mod.version, date: new Date().toISOString() };
       const list = store.get(bugsKey(game.id, mod.id), []);
       list.unshift(report);
@@ -375,6 +478,12 @@
       const data = new FormData(form);
       const comment = String(data.get("comment") || "").trim();
       if (!rating && !comment) return toast("Dê uma nota ou escreva um comentário 🙂");
+
+      const modKey = `${game.id}:${mod.id}`;
+      const check = spamCheck(form, "review", modKey, `${rating}|${comment}`);
+      if (check.bot) { form.reset(); return toast("Avaliação enviada! Obrigado 💙"); }
+      if (check.msg) return toast(check.msg);
+      spamRecord(check, "review", modKey);
 
       btn.disabled = true;
       try {
