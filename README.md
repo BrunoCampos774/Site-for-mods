@@ -8,7 +8,7 @@ Imagens dos jogos ficam em `assets/games/`.
 
 ## Como funciona
 - **Estrelas e comentários:** o visitante escolhe as estrelas, escreve um comentário (opcional) e clica em *Enviar avaliação*. Tudo vai para um Google Forms seu, e as respostas aparecem na planilha do formulário. A nota também fica salva no navegador dele.
-- **Reportar bug:** o formulário abre uma *Issue* pré-preenchida no GitHub (`SITE.githubRepo` em `js/data.js`) e guarda uma cópia local. Deixe `githubRepo` vazio para não usar o GitHub.
+- **Reportar bug:** o report também vai para o Google Forms, na mesma planilha. A linha fica com a Nota vazia e o Comentário começando com "🐞 BUG". Se o Google Forms não estiver configurado, o report abre uma *Issue* no GitHub (`SITE.githubRepo`).
 
 ## Notas e comentários (Google Forms)
 1. Entre no Google Forms com a conta que vai receber as respostas e crie um formulário com **5 perguntas de "Resposta curta"**, nesta ordem: **Jogo**, **Mod**, **Nota**, **Comentário**, **Nome**. Não marque nenhuma como obrigatória e não peça e-mail nem login.

@@ -318,7 +318,16 @@
       drawBugs(game, mod);
       e.target.reset();
 
-      if (SITE.githubRepo) {
+      if (formReady()) {
+        const text =
+          `🐞 BUG [${data.severity}] ${data.title}\n` +
+          (data.gameVersion ? `Versão do jogo: ${data.gameVersion}\n` : "") +
+          (data.contact ? `Contato: ${data.contact}\n` : "") +
+          `\n${data.details}`;
+        sendToForm(game, mod, "", text, "")
+          .then(() => toast("Bug reportado! Obrigado 🐞"))
+          .catch(() => toast("Não deu para enviar agora. Tente de novo 😢"));
+      } else if (SITE.githubRepo) {
         const body =
           `**Mod:** ${mod.name} (v${mod.version})\n` +
           `**Jogo:** ${game.name}${data.gameVersion ? " " + data.gameVersion : ""}\n` +
@@ -343,6 +352,19 @@
     return !!f.formId && ["game", "mod", "rating", "comment"].every((k) => ok((f.fields || {})[k]));
   };
 
+  // Envia uma resposta para o Google Forms (o Google não deixa ler a resposta: modo no-cors).
+  function sendToForm(game, mod, rating, comment, name) {
+    const { formId, fields } = SITE.googleForm;
+    const body = new URLSearchParams({
+      [fields.game]: game.name,
+      [fields.mod]: `${mod.name} (v${mod.version})`,
+      [fields.rating]: rating ? String(rating) : "",
+      [fields.comment]: comment,
+    });
+    if (/^entry\.\d+$/.test(fields.name || "")) body.set(fields.name, name || "");
+    return fetch(`https://docs.google.com/forms/d/e/${formId}/formResponse`, { method: "POST", mode: "no-cors", body });
+  }
+
   function setupFeedback(game, mod) {
     const form = document.getElementById("feedbackForm");
     const hint = document.getElementById("feedbackHint");
@@ -366,18 +388,9 @@
       const comment = String(data.get("comment") || "").trim();
       if (!rating && !comment) return toast("Dê uma nota ou escreva um comentário 🙂");
 
-      const { formId, fields } = SITE.googleForm;
-      const body = new URLSearchParams({
-        [fields.game]: game.name,
-        [fields.mod]: `${mod.name} (v${mod.version})`,
-        [fields.rating]: rating ? String(rating) : "",
-        [fields.comment]: comment,
-      });
-      if (/^entry\.\d+$/.test(fields.name || "")) body.set(fields.name, String(data.get("name") || "").trim());
       btn.disabled = true;
       try {
-        // O Google não deixa ler a resposta (modo no-cors); se a rede funcionou, o envio chegou.
-        await fetch(`https://docs.google.com/forms/d/e/${formId}/formResponse`, { method: "POST", mode: "no-cors", body });
+        await sendToForm(game, mod, rating, comment, String(data.get("name") || "").trim());
         store.set(sentKey, true);
         form.reset();
         hint.textContent = "Avaliação enviada. Obrigado! 💙";
