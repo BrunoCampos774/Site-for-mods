@@ -26,6 +26,64 @@
   const bugsKey = (gameId, modId) => `bugs:${gameId}:${modId}`;
 
   const getRating = (g, m) => store.get(ratingKey(g, m), 0);
+
+  // ---------- Avaliações de todo mundo (planilha publicada como CSV) ----------
+  const norm = (s) => String(s || "").trim().toLowerCase();
+  let REVIEWS = null; // { "jogo|mod": { sum, count, comments: [{ date, rating, text }] } }
+
+  function parseCSV(text) {
+    const rows = []; let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') q = false;
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  function buildReviews(rows) {
+    const out = {};
+    rows.slice(1).forEach(([date, game, mod, rating, comment]) => {
+      if (!game || !mod) return;
+      const key = norm(game) + "|" + norm(String(mod).replace(/\s*\(v[^)]*\)\s*$/, ""));
+      const r = parseInt(rating, 10);
+      const text = String(comment || "").trim();
+      if (text.startsWith("🐞")) return; // reports de bug não aparecem no site
+      const e = (out[key] ||= { sum: 0, count: 0, comments: [] });
+      if (r >= 1 && r <= 5) { e.sum += r; e.count++; }
+      if (text) e.comments.push({ date: date || "", rating: r >= 1 && r <= 5 ? r : 0, text });
+    });
+    return out;
+  }
+
+  const statsFor = (game, mod) => {
+    const s = REVIEWS && REVIEWS[norm(game.name) + "|" + norm(mod.name)];
+    return s && s.count ? { avg: s.sum / s.count, count: s.count, comments: s.comments } : s ? { avg: 0, count: 0, comments: s.comments } : null;
+  };
+  // Nota mostrada nos cards e usada para ordenar: média de todos, ou a sua se a planilha não estiver ligada.
+  const displayRating = (game, mod) => {
+    if (REVIEWS) { const s = statsFor(game, mod); return s ? s.avg : 0; }
+    return getRating(game.id, mod.id);
+  };
+
+  let onReviewsLoaded = () => {};
+  function loadReviews() {
+    if (!SITE.ratingsCsv) return;
+    fetch(SITE.ratingsCsv, { cache: "no-store" })
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then((t) => { REVIEWS = buildReviews(parseCSV(t)); onReviewsLoaded(); })
+      .catch(() => { /* sem internet ou link errado: o site continua com a nota local */ });
+  }
+  const fmtAvg = (v) => v.toFixed(1).replace(".", ",");
   const formatDate = (iso) => {
     if (!iso) return "";
     const d = new Date(iso + "T00:00:00");
@@ -140,7 +198,7 @@
       });
       list.sort((a, b) => {
         if (state.sort === "name") return a.name.localeCompare(b.name);
-        if (state.sort === "rating") return getRating(game.id, b.id) - getRating(game.id, a.id);
+        if (state.sort === "rating") return displayRating(game, b) - displayRating(game, a);
         return (b.updated || "").localeCompare(a.updated || "");
       });
 
@@ -180,7 +238,11 @@
   }
 
   function modCardHTML(game, m, i) {
-    const r = getRating(game.id, m.id);
+    const r = displayRating(game, m);
+    const s = REVIEWS ? statsFor(game, m) : null;
+    const label = REVIEWS
+      ? (s && s.count ? `${fmtAvg(s.avg)} (${s.count})` : "Sem avaliações")
+      : (r ? r + "/5" : "Sem nota");
     return `
       <article class="mod-card" tabindex="0" data-id="${esc(m.id)}" style="--i:${i}">
         <div class="mod-thumb">
@@ -192,7 +254,7 @@
           <div class="tags">${(m.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
           <p>${esc(m.summary)}</p>
           <div class="mod-footer">
-            <span class="rating-mini">${starsHTML(r)} ${r ? r + "/5" : "Sem nota"}</span>
+            <span class="rating-mini">${starsHTML(r)} ${label}</span>
             <span class="btn btn-primary btn-small">Abrir</span>
           </div>
         </div>
@@ -334,6 +396,8 @@
           </form>
           <p class="rate-hint" id="feedbackHint"></p>
         </div>
+
+        ${SITE.ratingsCsv ? `<div class="panel" id="community">${communityHTML(game, mod)}</div>` : ""}
 
         ${mod.changelog && mod.changelog.length ? `
         <div class="panel">
@@ -500,6 +564,20 @@
     });
   }
 
+  function communityHTML(game, mod) {
+    if (!REVIEWS) return `<h4>💬 Avaliações da galera</h4><p class="rate-hint">Carregando avaliações…</p>`;
+    const s = statsFor(game, mod);
+    if (!s || (!s.count && !s.comments.length))
+      return `<h4>💬 Avaliações da galera</h4><p class="rate-hint">Ninguém avaliou ainda. Seja o primeiro! ⭐</p>`;
+    const comments = s.comments.slice(-5).reverse();
+    return `
+      <h4>💬 Avaliações da galera</h4>
+      ${s.count ? `<div class="rate-summary"><strong>${fmtAvg(s.avg)}</strong>${starsHTML(s.avg)}<span>${s.count} ${s.count === 1 ? "avaliação" : "avaliações"}</span></div>` : ""}
+      ${comments.length ? `<ul class="reviews">${comments.map((c) => `
+        <li>${c.rating ? starsHTML(c.rating) : ""}<p>${esc(c.text)}</p>${c.date ? `<small>${esc(String(c.date).split(" ")[0])}</small>` : ""}</li>`).join("")}</ul>` : ""}
+      <p class="rate-hint">Avaliações novas aparecem aqui em alguns minutos.</p>`;
+  }
+
   function rateSummaryHTML(r) {
     return r
       ? `<strong>${r}.0</strong>${starsHTML(r)}<span>sua nota</span>`
@@ -545,5 +623,15 @@
   });
 
   lastGameId = (location.hash.match(/^#\/game\/([^/]+)/) || [])[1] || null;
+  onReviewsLoaded = () => {
+    const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    const game = parts[0] === "game" && GAMES.find((g) => g.id === parts[1]);
+    if (!game) return;
+    game._redraw && game._redraw();
+    const mod = parts[2] && game.mods.find((m) => m.id === parts[2]);
+    const box = document.getElementById("community");
+    if (mod && box && !modal.hidden) box.innerHTML = communityHTML(game, mod);
+  };
   route();
+  loadReviews();
 })();

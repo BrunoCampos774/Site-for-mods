@@ -19,6 +19,14 @@ Imagens dos jogos ficam em `assets/games/`.
 
 Enquanto isso não estiver preenchido, o botão de enviar fica desativado.
 
+### Mostrar a média e os comentários no site
+1. Na planilha de respostas, crie uma aba nova (ex: **Publico**) e na célula A1 cole a fórmula abaixo. Ela copia as respostas **sem os reports de bug**:
+   `=FILTER(Form_Responses!A:E; NOT(REGEXMATCH(Form_Responses!E:E; "^🐞")))`
+2. **Arquivo → Compartilhar → Publicar na Web**: escolha a aba **Publico**, formato **CSV**, e clique em **Publicar**.
+3. Cole o link gerado em `ratingsCsv`, no `js/data.js`.
+
+O Google atualiza o CSV publicado a cada poucos minutos, então uma avaliação nova demora um pouco para aparecer.
+
 ## Publicar
 Funciona direto no **GitHub Pages**: Settings → Pages → Branch `main` / pasta raiz.
 
