@@ -228,7 +228,16 @@
             </div>
             <div class="rate-summary" id="rateSummary">${rateSummaryHTML(r)}</div>
           </div>
-          <p class="rate-hint">Sua nota fica salva neste navegador.</p>
+          <form class="bug-form feedback-form" id="feedbackForm">
+            <label>Comentário (opcional)
+              <textarea name="comment" maxlength="2000" placeholder="O que achou do mod?"></textarea>
+            </label>
+            <label>Seu nome (opcional)
+              <input name="name" maxlength="60" placeholder="Como quer aparecer" />
+            </label>
+            <button class="btn btn-primary" type="submit">Enviar avaliação</button>
+          </form>
+          <p class="rate-hint" id="feedbackHint"></p>
         </div>
 
         ${mod.changelog && mod.changelog.length ? `
@@ -236,11 +245,6 @@
           <h4>📝 Changelog</h4>
           <ul class="changelog">${mod.changelog.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
         </div>` : ""}
-
-        <div class="panel">
-          <h4>💬 Comentários</h4>
-          <div class="giscus" id="comments"></div>
-        </div>
 
         <div class="panel" id="bugPanel">
           <h4>🐞 Reportar bug</h4>
@@ -293,11 +297,11 @@
         if (n <= v) { void b.offsetWidth; b.classList.add("pop"); }
       });
       document.getElementById("rateSummary").innerHTML = rateSummaryHTML(v);
-      toast(`Obrigado! Você deu ${v} estrela${v > 1 ? "s" : ""} ⭐`);
+      toast(`Você deu ${v} estrela${v > 1 ? "s" : ""} ⭐ Clique em enviar para mandar sua avaliação.`);
       game._redraw && game._redraw();
     });
 
-    loadComments(game, mod);
+    setupFeedback(game, mod);
 
     // Bugs
     document.getElementById("toBug").addEventListener("click", () =>
@@ -332,34 +336,56 @@
     });
   }
 
-  // ---------- Comentários (Giscus) ----------
-  function loadComments(game, mod) {
-    const box = document.getElementById("comments");
-    const cfg = SITE.giscus || {};
-    if (!cfg.repo || !cfg.repoId || !cfg.categoryId) {
-      box.innerHTML = `<p class="rate-hint">Os comentários ainda não foram configurados.</p>`;
+  // ---------- Notas e comentários (Google Forms) ----------
+  const formReady = () => {
+    const f = SITE.googleForm || {};
+    return !!f.formId && Object.values(f.fields || {}).every((id) => /^entry\.\d+$/.test(id));
+  };
+
+  function setupFeedback(game, mod) {
+    const form = document.getElementById("feedbackForm");
+    const hint = document.getElementById("feedbackHint");
+    const btn = form.querySelector("button");
+    const sentKey = `sent:${game.id}:${mod.id}`;
+
+    if (!formReady()) {
+      btn.disabled = true;
+      hint.textContent = "O envio de avaliações ainda não foi configurado. Sua nota fica salva só neste navegador.";
       return;
     }
-    const s = document.createElement("script");
-    s.src = "https://giscus.app/client.js";
-    s.async = true;
-    s.crossOrigin = "anonymous";
-    Object.entries({
-      repo: cfg.repo,
-      "repo-id": cfg.repoId,
-      category: cfg.category,
-      "category-id": cfg.categoryId,
-      mapping: "specific",
-      term: `${game.id}/${mod.id}`, // não mude: é o que liga o mod à sua conversa
-      strict: "1",
-      "reactions-enabled": "1",
-      "emit-metadata": "0",
-      "input-position": "top",
-      theme: "light",
-      lang: "pt",
-      loading: "lazy",
-    }).forEach(([k, v]) => s.setAttribute("data-" + k, v));
-    box.appendChild(s);
+    hint.textContent = store.get(sentKey, false)
+      ? "Você já enviou uma avaliação deste mod. Pode enviar outra se quiser."
+      : "Escolha as estrelas e clique em enviar.";
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rating = getRating(game.id, mod.id);
+      const data = new FormData(form);
+      const comment = String(data.get("comment") || "").trim();
+      if (!rating && !comment) return toast("Dê uma nota ou escreva um comentário 🙂");
+
+      const { formId, fields } = SITE.googleForm;
+      const body = new URLSearchParams({
+        [fields.game]: game.name,
+        [fields.mod]: `${mod.name} (v${mod.version})`,
+        [fields.rating]: rating ? String(rating) : "",
+        [fields.comment]: comment,
+        [fields.name]: String(data.get("name") || "").trim(),
+      });
+      btn.disabled = true;
+      try {
+        // O Google não deixa ler a resposta (modo no-cors); se a rede funcionou, o envio chegou.
+        await fetch(`https://docs.google.com/forms/d/e/${formId}/formResponse`, { method: "POST", mode: "no-cors", body });
+        store.set(sentKey, true);
+        form.reset();
+        hint.textContent = "Avaliação enviada. Obrigado! 💙";
+        toast("Avaliação enviada! Obrigado 💙");
+      } catch {
+        toast("Não deu para enviar agora. Tente de novo 😢");
+      } finally {
+        btn.disabled = false;
+      }
+    });
   }
 
   function rateSummaryHTML(r) {

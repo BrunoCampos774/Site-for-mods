@@ -26,14 +26,18 @@ const SITE = {
   // Deixe vazio ("") para que os reports fiquem salvos só no navegador.
   githubRepo: "brunocampos774/site-for-mods",
 
-  // Comentários com Giscus (salvos nas Discussions do GitHub).
-  // Pegue os valores em https://giscus.app (seção "Configuração").
-  // Enquanto categoryId estiver vazio, a área de comentários mostra um aviso.
-  giscus: {
-    repo: "brunocampos774/site-for-mods",
-    repoId: "R_kgDOWRJweQ",
-    category: "Comentários dos mods",
-    categoryId: "", // <- cole aqui o data-category-id gerado pelo giscus.app
+  // Notas e comentários vão para um Google Forms (respostas numa planilha sua).
+  // Veja o README ("Notas e comentários") para pegar estes valores.
+  // Enquanto "formId" estiver vazio, o botão de enviar fica desativado.
+  googleForm: {
+    formId: "", // o código entre /d/e/ e /viewform no link do formulário
+    fields: {
+      game: "entry.",    // pergunta "Jogo"
+      mod: "entry.",     // pergunta "Mod"
+      rating: "entry.",  // pergunta "Nota"
+      comment: "entry.", // pergunta "Comentário"
+      name: "entry.",    // pergunta "Nome"
+    },
   },
 };
 

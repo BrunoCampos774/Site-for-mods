@@ -7,19 +7,17 @@ Edite `js/data.js`. Cada jogo tem uma lista `mods`; copie um bloco e preencha (n
 Imagens dos jogos ficam em `assets/games/`.
 
 ## Como funciona
-- **Estrelas:** a nota de cada visitante fica salva no navegador dele (localStorage).
+- **Estrelas e comentários:** o visitante escolhe as estrelas, escreve um comentário (opcional) e clica em *Enviar avaliação*. Tudo vai para um Google Forms seu, e as respostas aparecem na planilha do formulário. A nota também fica salva no navegador dele.
 - **Reportar bug:** o formulário abre uma *Issue* pré-preenchida no GitHub (`SITE.githubRepo` em `js/data.js`) e guarda uma cópia local. Deixe `githubRepo` vazio para não usar o GitHub.
 
-## Comentários (Giscus)
-Os comentários de cada mod ficam salvos nas **Discussions** deste repositório (cada mod tem a sua conversa, com o título `jogo/id-do-mod`). Para comentar, o visitante entra com a conta do GitHub. Você modera tudo pela aba Discussions.
+## Notas e comentários (Google Forms)
+1. Entre no Google Forms com a conta que vai receber as respostas e crie um formulário com **5 perguntas de "Resposta curta"**, nesta ordem: **Jogo**, **Mod**, **Nota**, **Comentário**, **Nome**. Não marque nenhuma como obrigatória e não peça e-mail nem login.
+2. Em **Respostas → Vincular ao Planilhas**, crie a planilha onde as respostas vão cair.
+3. Pegue os IDs: menu **⋮ → Gerar link preenchido automaticamente**, escreva qualquer coisa em cada pergunta e clique em **Gerar link → Copiar link**. O link tem a forma
+   `https://docs.google.com/forms/d/e/CODIGO/viewform?usp=pp_url&entry.111=...&entry.222=...`
+4. Em `js/data.js`, no bloco `SITE.googleForm`, cole o `CODIGO` em `formId` e cada `entry.NÚMERO` na pergunta certa.
 
-Para ativar:
-1. Em **Settings → General → Features**, marque **Discussions**.
-2. Na aba **Discussions**, crie a categoria **Comentários dos mods** com o formato **Announcement** (assim só o Giscus cria as conversas).
-3. Instale o app do Giscus no repositório: https://github.com/apps/giscus
-4. Abra https://giscus.app, informe `brunocampos774/site-for-mods` e escolha a categoria. Copie o valor de `data-category-id` e cole em `SITE.giscus.categoryId` no arquivo `js/data.js`.
-
-> Não mude o `id` de um mod depois de publicado: é ele que liga o mod aos seus comentários.
+Enquanto isso não estiver preenchido, o botão de enviar fica desativado.
 
 ## Publicar
 Funciona direto no **GitHub Pages**: Settings → Pages → Branch `main` / pasta raiz.
