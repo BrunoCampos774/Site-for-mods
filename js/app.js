@@ -339,7 +339,8 @@
   // ---------- Notas e comentários (Google Forms) ----------
   const formReady = () => {
     const f = SITE.googleForm || {};
-    return !!f.formId && Object.values(f.fields || {}).every((id) => /^entry\.\d+$/.test(id));
+    const ok = (id) => /^entry\.\d+$/.test(id || "");
+    return !!f.formId && ["game", "mod", "rating", "comment"].every((k) => ok((f.fields || {})[k]));
   };
 
   function setupFeedback(game, mod) {
@@ -353,6 +354,7 @@
       hint.textContent = "O envio de avaliações ainda não foi configurado. Sua nota fica salva só neste navegador.";
       return;
     }
+    if (!/^entry\.\d+$/.test(SITE.googleForm.fields.name || "")) form.querySelector('input[name="name"]').closest("label").remove();
     hint.textContent = store.get(sentKey, false)
       ? "Você já enviou uma avaliação deste mod. Pode enviar outra se quiser."
       : "Escolha as estrelas e clique em enviar.";
@@ -370,8 +372,8 @@
         [fields.mod]: `${mod.name} (v${mod.version})`,
         [fields.rating]: rating ? String(rating) : "",
         [fields.comment]: comment,
-        [fields.name]: String(data.get("name") || "").trim(),
       });
+      if (/^entry\.\d+$/.test(fields.name || "")) body.set(fields.name, String(data.get("name") || "").trim());
       btn.disabled = true;
       try {
         // O Google não deixa ler a resposta (modo no-cors); se a rede funcionou, o envio chegou.

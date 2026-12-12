@@ -32,11 +32,11 @@ const SITE = {
   googleForm: {
     formId: "1FAIpQLScn_MSFeTr4cuJQwBGtX8gjJcMdQwIOxCoDyNqNiye62qJruw", // o código entre /d/e/ e /viewform no link do formulário
     fields: {
-      game: "entry.",    // pergunta "Jogo"
-      mod: "entry.",     // pergunta "Mod"
-      rating: "entry.",  // pergunta "Nota"
-      comment: "entry.", // pergunta "Comentário"
-      name: "entry.",    // pergunta "Nome"
+      game: "entry.1162524647",    // pergunta "Jogo"
+      mod: "entry.733460680",     // pergunta "Mod"
+      rating: "entry.1152839112",  // pergunta "Nota"
+      comment: "entry.887587736", // pergunta "Comentário"
+      name: "",          // pergunta "Nome" (opcional: deixe "" para não enviar)
     },
   },
 };
