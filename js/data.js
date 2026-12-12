@@ -30,7 +30,7 @@ const SITE = {
   // Veja o README ("Notas e comentários") para pegar estes valores.
   // Enquanto "formId" estiver vazio, o botão de enviar fica desativado.
   googleForm: {
-    formId: "", // o código entre /d/e/ e /viewform no link do formulário
+    formId: "1FAIpQLScn_MSFeTr4cuJQwBGtX8gjJcMdQwIOxCoDyNqNiye62qJruw", // o código entre /d/e/ e /viewform no link do formulário
     fields: {
       game: "entry.",    // pergunta "Jogo"
       mod: "entry.",     // pergunta "Mod"
